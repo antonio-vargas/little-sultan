@@ -1,4 +1,4 @@
-# Ian Store — E-commerce de ropa de bebé con avatar bordado
+# Little sultan — E-commerce de ropa de bebé con avatar bordado
 
 Implementación del SDD *"Plataforma E-Commerce de Ropa de Bebé (0–18 Meses) con Configurador Visual de Avatares Bordados"*.
 

@@ -4,7 +4,7 @@ import { getCurrentUser, safeNext } from "@/server/auth";
 import { GoogleIcon } from "@/components/AiDesigner";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Ingresar · Ian Store" };
+export const metadata: Metadata = { title: "Ingresar · Little Sultan" };
 
 export default async function LoginPage({ searchParams }: { searchParams: Promise<{ next?: string; error?: string }> }) {
   const sp = await searchParams;
@@ -14,7 +14,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   return (
     <div className="mx-auto max-w-md px-4 py-16">
       <div className="rounded-[var(--radius-blob)] bg-paper p-8 text-center shadow-[var(--shadow-soft)]">
-        <h1 className="font-display text-3xl font-semibold">Ingresa a Ian Store</h1>
+        <h1 className="font-display text-3xl font-semibold">Ingresa a Little Sultan</h1>
         <p className="mt-2 text-sm text-muted">Con tu cuenta de Google puedes crear hasta 3 diseños con IA por prenda cada 24 horas.</p>
         {sp.error && <p role="alert" className="mt-4 rounded-xl bg-red-50 p-3 text-sm text-red-700">{sp.error.slice(0, 200)}</p>}
         {configured ? (
