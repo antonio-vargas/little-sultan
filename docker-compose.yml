@@ -1,0 +1,14 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: ianstore-db
+    environment:
+      POSTGRES_USER: ianstore
+      POSTGRES_PASSWORD: ianstore
+      POSTGRES_DB: ianstore
+    ports:
+      - "5433:5432"
+    volumes:
+      - ianstore-pg:/var/lib/postgresql/data
+volumes:
+  ianstore-pg:

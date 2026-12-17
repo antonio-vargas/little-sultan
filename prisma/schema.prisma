@@ -1,0 +1,274 @@
+// Esquema relacional — SDD §6 (PostgreSQL + JSONB)
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum AttributeCategory {
+  SKIN_TONE
+  EYE_COLOR
+  HAIR_STYLE
+  HAIR_COLOR
+  SKIN_THEME
+}
+
+enum PaymentStatus {
+  PENDIENTE
+  PAGADO
+  RECHAZADO
+  EXPIRADO
+}
+
+enum ProductionStatus {
+  ESPERANDO_PAGO
+  PENDIENTE_MATRIZ
+  EN_BORDADO
+  CONTROL_CALIDAD
+  EMPACADO
+  ENVIADO
+  CANCELADO
+}
+
+model GarmentModel {
+  id                 String       @id @default(uuid()) @db.Uuid
+  name               String
+  slug               String       @unique
+  basePrice          Decimal      @map("base_price") @db.Decimal(10, 2)
+  fabricSpec         String       @map("fabric_spec")
+  description        String       @default("")
+  isMvp              Boolean      @default(false) @map("is_mvp")
+  sortOrder          Int          @default(0) @map("sort_order")
+  /// { placement, sizes: { "0-3M": { width_mm, height_mm, anchor_x_mm, anchor_y_mm, garment_width_mm } } }
+  embroideryZoneMm   Json         @map("embroidery_zone_mm")
+  skus               GarmentSku[]
+
+  @@map("garment_models")
+}
+
+model GarmentSku {
+  id            String      @id @default(uuid()) @db.Uuid
+  modelId       String      @map("model_id") @db.Uuid
+  model         GarmentModel @relation(fields: [modelId], references: [id])
+  skuCode       String      @unique @map("sku_code") @db.VarChar(40)
+  colorCode     String      @map("color_code")
+  colorName     String      @map("color_name")
+  colorHex      String      @map("color_hex") @db.VarChar(7)
+  size          String
+  stockQty      Int         @map("stock_qty")
+  /// Unidades reservadas por órdenes pendientes de pago (no descuentan stock físico)
+  reservedQty   Int         @default(0) @map("reserved_qty")
+  mockupBaseUrl String      @map("mockup_base_url")
+  orderItems    OrderItem[]
+
+  @@map("garment_skus")
+}
+
+model AvatarAttribute {
+  id          String            @id @default(uuid()) @db.Uuid
+  category    AttributeCategory
+  code        String            @unique
+  displayName String            @map("display_name")
+  group       String?
+  sortOrder   Int               @default(0) @map("sort_order")
+  rulesJson   Json              @default("{}") @map("rules_json")
+  isActive    Boolean           @default(true) @map("is_active")
+
+  @@map("avatar_attributes")
+}
+
+model AvatarLayerAsset {
+  id                String  @id @default(uuid()) @db.Uuid
+  zIndex            Int     @map("z_index")
+  layerType         String  @map("layer_type")
+  assetKey          String  @unique @map("asset_key")
+  attributeRefJson  Json    @map("attribute_ref_json")
+  assetUrl          String  @map("asset_url")
+  embroideryFileUrl String? @map("embroidery_file_url")
+  isActive          Boolean @default(true) @map("is_active")
+
+  @@index([layerType])
+  @@map("avatar_layer_assets")
+}
+
+model ThreadMapping {
+  id         String @id @default(uuid()) @db.Uuid
+  threadId   String @unique @map("thread_id")
+  webHex     String @map("web_hex") @db.VarChar(7)
+  brand      String
+  threadCode String @map("thread_code")
+  threadName String @map("thread_name")
+
+  @@map("thread_mappings")
+}
+
+model Order {
+  id                   String           @id @default(uuid()) @db.Uuid
+  orderNumber          Int              @unique @default(autoincrement()) @map("order_number")
+  customerEmail        String           @map("customer_email")
+  customerName         String           @map("customer_name")
+  shippingAddress      Json             @map("shipping_address")
+  isGift               Boolean          @default(false) @map("is_gift")
+  giftMessage          String?          @map("gift_message")
+  hidePrices           Boolean          @default(false) @map("hide_prices")
+  subtotalAmount       Decimal          @map("subtotal_amount") @db.Decimal(10, 2)
+  shippingAmount       Decimal          @map("shipping_amount") @db.Decimal(10, 2)
+  totalAmount          Decimal          @map("total_amount") @db.Decimal(10, 2)
+  currency             String           @default("PEN")
+  paymentStatus        PaymentStatus    @default(PENDIENTE) @map("payment_status")
+  productionStatus     ProductionStatus @default(ESPERANDO_PAGO) @map("production_status")
+  paymentSessionId     String           @unique @map("payment_session_id")
+  reservationExpiresAt DateTime         @map("reservation_expires_at")
+  paidAt               DateTime?        @map("paid_at")
+  createdAt            DateTime         @default(now()) @map("created_at")
+  updatedAt            DateTime         @updatedAt @map("updated_at")
+  items                OrderItem[]
+  statusHistory        OrderStatusEvent[]
+  notifications        Notification[]
+
+  @@index([productionStatus])
+  @@map("orders")
+}
+
+model OrderItem {
+  id                   String     @id @default(uuid()) @db.Uuid
+  orderId              String     @map("order_id") @db.Uuid
+  order                Order      @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  garmentSkuId         String     @map("garment_sku_id") @db.Uuid
+  garmentSku           GarmentSku @relation(fields: [garmentSkuId], references: [id])
+  quantity             Int
+  unitPrice            Decimal    @map("unit_price") @db.Decimal(10, 2)
+  priceBreakdown       Json       @map("price_breakdown")
+  avatarRecipe         Json       @map("avatar_recipe")
+  renderedPreviewUrl   String?    @map("rendered_preview_url")
+  manufacturingSpecUrl String?    @map("manufacturing_spec_url")
+  /// Snapshot congelado de la ficha técnica (SDD §8.1)
+  manufacturingSpec    Json?      @map("manufacturing_spec")
+  recipeFrozenAt       DateTime?  @map("recipe_frozen_at")
+
+  @@map("order_items")
+}
+
+model OrderStatusEvent {
+  id         String           @id @default(uuid()) @db.Uuid
+  orderId    String           @map("order_id") @db.Uuid
+  order      Order            @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  fromStatus ProductionStatus? @map("from_status")
+  toStatus   ProductionStatus @map("to_status")
+  note       String?
+  actor      String           @default("system")
+  createdAt  DateTime         @default(now()) @map("created_at")
+
+  @@map("order_status_events")
+}
+
+/// Registro de eventos de pasarela para idempotencia de webhooks (RNF)
+model PaymentEvent {
+  id         String   @id @default(uuid()) @db.Uuid
+  eventId    String   @unique @map("event_id")
+  sessionId  String   @map("session_id")
+  type       String
+  payload    Json
+  receivedAt DateTime @default(now()) @map("received_at")
+
+  @@map("payment_events")
+}
+
+/// Notificaciones al cliente (simulación de email) — RF-12
+model Notification {
+  id        String   @id @default(uuid()) @db.Uuid
+  orderId   String   @map("order_id") @db.Uuid
+  order     Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  channel   String   @default("EMAIL")
+  recipient String
+  subject   String
+  body      String
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@map("notifications")
+}
+
+enum AiGenerationStatus {
+  PENDING
+  DONE
+  FAILED
+}
+
+/// Clientes registrados con Google (OpenID Connect)
+model User {
+  id          String               @id @default(uuid()) @db.Uuid
+  googleSub   String               @unique @map("google_sub")
+  email       String               @unique
+  name        String
+  avatarUrl   String?              @map("avatar_url")
+  createdAt   DateTime             @default(now()) @map("created_at")
+  lastLoginAt DateTime             @default(now()) @map("last_login_at")
+  sessions    Session[]
+  designs     AiAvatarGeneration[]
+  attempts    AiAttempt[]
+
+  @@map("users")
+}
+
+/// Sesión de navegador: la cookie guarda un token aleatorio; aquí solo su hash SHA-256
+model Session {
+  id        String   @id @default(uuid()) @db.Uuid
+  tokenHash String   @unique @map("token_hash")
+  userId    String   @map("user_id") @db.Uuid
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime @map("expires_at")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([userId])
+  @@map("sessions")
+}
+
+enum Technique {
+  BORDADO
+  SERIGRAFIA
+}
+
+/// Diseños generados con IA a partir de los rasgos elegidos; los DONE públicos forman la galería.
+/// prompt_hash es único: la misma combinación nunca se paga dos veces.
+model AiAvatarGeneration {
+  id          String             @id @default(uuid()) @db.Uuid
+  promptHash  String             @unique @map("prompt_hash")
+  attributes  Json
+  prompt      String
+  model       String
+  technique   Technique          @default(BORDADO)
+  status      AiGenerationStatus @default(PENDING)
+  imageKey    String?            @map("image_key")
+  mimeType    String?            @map("mime_type")
+  error       String?
+  isPublic    Boolean            @default(true) @map("is_public")
+  creatorId   String?            @map("creator_id") @db.Uuid
+  creator     User?              @relation(fields: [creatorId], references: [id], onDelete: SetNull)
+  garmentSlug String?            @map("garment_slug")
+  completedAt DateTime?          @map("completed_at")
+  createdAt   DateTime           @default(now()) @map("created_at")
+  updatedAt   DateTime           @updatedAt @map("updated_at")
+  attempts    AiAttempt[]
+
+  @@index([status, isPublic, completedAt])
+  @@map("ai_avatar_generations")
+}
+
+/// Intentos de generación por usuario y prenda: máximo 3 en una ventana móvil de 24 h.
+/// Se reserva antes de llamar a la IA y se borra si la llamada falla o se sirve desde caché.
+model AiAttempt {
+  id           String              @id @default(uuid()) @db.Uuid
+  userId       String              @map("user_id") @db.Uuid
+  user         User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  garmentSlug  String              @map("garment_slug")
+  generationId String?             @map("generation_id") @db.Uuid
+  generation   AiAvatarGeneration? @relation(fields: [generationId], references: [id], onDelete: SetNull)
+  createdAt    DateTime            @default(now()) @map("created_at")
+
+  @@index([userId, garmentSlug, createdAt])
+  @@map("ai_attempts")
+}
