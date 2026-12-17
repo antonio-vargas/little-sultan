@@ -79,3 +79,13 @@ Configura `GEMINI_API_KEY` (Google AI Studio) y opcionalmente `GEMINI_IMAGE_MODE
 - Desarrollo sin costo: `AI_IMAGE_PROVIDER="mock"` en `.env` genera imágenes locales (ignorado en producción).
 
 Configurar en `.env`: `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` (URI de redirección `{APP_URL}/api/v1/auth/google/callback`) y `GEMINI_API_KEY`.
+
+## Despliegue en Vercel
+
+1. Importa el repositorio en Vercel (framework: Next.js). Vercel usa el script `vercel-build`: `prisma generate && prisma migrate deploy && next build`.
+2. **Storage → Neon (Postgres)**: crea la base y conéctala al proyecto. Agrega `DATABASE_URL` (con pooler) y `DATABASE_URL_UNPOOLED` (directa, para migraciones).
+3. **Storage → Blob**: crea un almacén **privado** y conéctalo (agrega `BLOB_READ_WRITE_TOKEN`). Las imágenes de IA y los mockups se guardan ahí; sin token se usa `./storage` en disco (solo desarrollo).
+4. **Variables de entorno** (Settings → Environment Variables): `APP_URL` (https://tu-dominio), `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GEMINI_API_KEY`, `GEMINI_IMAGE_MODEL`, `WORKSHOP_USER`, `WORKSHOP_PASSWORD`, `PAYMENT_WEBHOOK_SECRET`. Opcional: `BLOB_ACCESS="public"` si el almacén es público, y `ENABLE_PAYMENT_SIMULATOR="true"` solo para demos.
+5. En Google Cloud agrega la URI de redirección `https://tu-dominio/api/v1/auth/google/callback`.
+6. Primer despliegue y, una sola vez, carga el catálogo desde tu equipo con la URL de producción:
+   `DATABASE_URL="<url de Neon>" DATABASE_URL_UNPOOLED="<url directa>" npx prisma db seed`
