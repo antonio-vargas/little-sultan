@@ -5,7 +5,7 @@ import { getDesign, getQuota, publicDesign } from "@/server/gemini";
 import { AiDesigner } from "@/components/AiDesigner";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Diseña con IA · Ian Store" };
+export const metadata: Metadata = { title: "Diseña con IA · Little Sultan" };
 
 export default async function DesignPage({ searchParams }: { searchParams: Promise<{ prenda?: string; diseno?: string }> }) {
   const sp = await searchParams;

@@ -4,7 +4,7 @@ import { listGallery } from "@/server/gemini";
 import { TECHNIQUE_LABELS, type Technique } from "@/lib/garments";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Galería de diseños · Ian Store" };
+export const metadata: Metadata = { title: "Galería de diseños · Little Sultan" };
 
 export default async function GalleryPage({ searchParams }: { searchParams: Promise<{ tecnica?: string; desde?: string }> }) {
   const sp = await searchParams;

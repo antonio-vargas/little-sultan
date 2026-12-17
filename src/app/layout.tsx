@@ -13,7 +13,7 @@ const fredoka = Fredoka({ subsets: ["latin"], weight: ["500", "600", "700"], var
 const nunito = Nunito({ subsets: ["latin"], weight: ["400", "600", "700", "800"], variable: "--font-nunito", display: "swap" });
 
 export const metadata: Metadata = {
-  title: "Ian Store · Ropa personalizada con bordado y serigrafía",
+  title: "Little Sultan · Ropa personalizada con bordado y serigrafía",
   description: "Polos, gorras y joggers para niños y jóvenes con tu personaje creado con IA, y ropa de bebé con avatar bordado.",
 };
 
@@ -33,8 +33,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         </div>
         <header className="no-print sticky top-0 z-40 border-b border-line bg-cream/90 backdrop-blur">
           <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-4">
-            <Link href="/" aria-label="Ian Store, inicio">
-              <Logo />
+            <Link href="/" aria-label="Little Sultan, inicio">
+              <Logo eager />
             </Link>
             <nav className="flex items-center gap-1 text-sm font-bold">
               <Link href="/disenar" className="hidden rounded-full px-3 py-2 hover:bg-lima md:inline-block">Niños y jóvenes</Link>
