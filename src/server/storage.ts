@@ -6,11 +6,12 @@ import { get, put } from "@vercel/blob";
 /**
  * Almacenamiento de objetos direccionado por contenido (la clave es el hash: inmutable).
  * - Con BLOB_READ_WRITE_TOKEN (Vercel): usa Vercel Blob. El disco de una función es efímero.
- * - Sin token (desarrollo): usa la carpeta ./storage.
+ * - Sin token: usa disco. Carpeta = STORAGE_DIR, o el volumen de Railway (RAILWAY_VOLUME_MOUNT_PATH),
+ *   o ./storage en desarrollo. En servidores con disco efímero monta un volumen persistente.
  * Los archivos se sirven siempre por nuestras rutas (/api/v1/renders, /api/v1/ai/designs/:id/image)
  * con CSP estricta, por eso el almacén puede ser privado (BLOB_ACCESS="private", por defecto).
  */
-const ROOT = path.join(process.cwd(), "storage");
+const ROOT = process.env.STORAGE_DIR || process.env.RAILWAY_VOLUME_MOUNT_PATH || path.join(process.cwd(), "storage");
 const blobEnabled = () => Boolean(process.env.BLOB_READ_WRITE_TOKEN);
 const access = () => (process.env.BLOB_ACCESS === "public" ? "public" : "private");
 

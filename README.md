@@ -89,3 +89,24 @@ Configurar en `.env`: `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` (URI de redirec
 5. En Google Cloud agrega la URI de redirección `https://tu-dominio/api/v1/auth/google/callback`.
 6. Primer despliegue y, una sola vez, carga el catálogo desde tu equipo con la URL de producción:
    `DATABASE_URL="<url de Neon>" DATABASE_URL_UNPOOLED="<url directa>" npx prisma db seed`
+
+## Despliegue en Railway
+
+Railway ejecuta la tienda como un servidor Node siempre encendido. No hace falta Vercel Blob: las imágenes se guardan en un volumen persistente.
+
+1. **New Project → Deploy from GitHub repo** y elige este repositorio. Railpack detecta Next.js y usa los scripts de `package.json`:
+   - build: `npm run build` (el `postinstall` ejecuta `prisma generate`)
+   - start: `npm start` = `prisma migrate deploy && next start` (aplica migraciones al arrancar; `next start` usa el `PORT` de Railway)
+2. **+ New → Database → PostgreSQL** en el mismo proyecto.
+3. **Volumen**: en el servicio de la tienda, *Add Volume* con un mount path, por ejemplo `/data`. La tienda guarda ahí renders e imágenes de IA automáticamente (`RAILWAY_VOLUME_MOUNT_PATH`); para otra carpeta usa `STORAGE_DIR`.
+4. **Variables** del servicio de la tienda:
+   - `DATABASE_URL=${{Postgres.DATABASE_URL}}`
+   - `DATABASE_URL_UNPOOLED=${{Postgres.DATABASE_URL}}` (Railway no usa pooler: la misma URL)
+   - `APP_URL=https://${{RAILWAY_PUBLIC_DOMAIN}}` (o tu dominio propio)
+   - `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GEMINI_API_KEY`, `GEMINI_IMAGE_MODEL`, `WORKSHOP_USER`, `WORKSHOP_PASSWORD`, `PAYMENT_WEBHOOK_SECRET`
+   - Opcional, solo para demos: `ENABLE_PAYMENT_SIMULATOR="true"`. No definas `BLOB_READ_WRITE_TOKEN`.
+5. **Settings → Networking → Generate Domain** para obtener la URL pública, y agrégala en Google Cloud como URI de redirección: `https://<dominio>/api/v1/auth/google/callback`.
+6. Carga el catálogo una sola vez desde tu equipo, con la URL pública de la base (pestaña *Connect* de Postgres):
+   `DATABASE_URL="<url pública>" DATABASE_URL_UNPOOLED="<url pública>" npx prisma db seed`
+
+Notas: un servicio con volumen no admite réplicas, y durante cada despliegue la tienda puede quedar unos segundos sin responder.
